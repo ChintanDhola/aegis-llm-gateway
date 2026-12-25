@@ -1,9 +1,8 @@
-import time
 import threading
+import time
 from collections import defaultdict, deque
 
 import redis
-
 
 # Atomic fixed-window counter with TTL using Redis Lua scripting.
 ATOMIC_RATE_LIMIT_LUA = """

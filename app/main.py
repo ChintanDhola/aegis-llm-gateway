@@ -138,28 +138,32 @@ async def chat_completions(
     try:
         budget = enforce_budget(db, payload.team_id)
     except BudgetExceededError as exc:
-        REQUEST_COUNTER.labels(team_id=payload.team_id, provider="none", model=payload.model, status="budget_blocked").inc()
+        REQUEST_COUNTER.labels(
+            team_id=payload.team_id, provider="none", model=payload.model, status="budget_blocked"
+        ).inc()
         raise HTTPException(status_code=status.HTTP_402_PAYMENT_REQUIRED, detail=str(exc))
 
-    # 2. Atomic per-team rate limit check
+        # 2. Atomic per-team rate limit check
     try:
         app.state.rate_limiter.check(payload.team_id, budget.rpm_limit)
     except RateLimitExceeded as exc:
-        REQUEST_COUNTER.labels(team_id=payload.team_id, provider="none", model=payload.model, status="rate_limited").inc()
+        REQUEST_COUNTER.labels(
+            team_id=payload.team_id, provider="none", model=payload.model, status="rate_limited"
+        ).inc()
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS,
             detail=str(exc),
             headers={"Retry-After": str(exc.retry_after_seconds)},
         )
 
-    # 3. Route across providers with retries & circuit breakers
+        # 3. Route across providers with retries & circuit breakers
     try:
         result, latency_ms, failover_attempts = await app.state.router.route(payload)
     except AllProvidersFailedError as exc:
         REQUEST_COUNTER.labels(team_id=payload.team_id, provider="all", model=payload.model, status="error").inc()
         raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=str(exc))
 
-    # 4. Tiered pricing + ledger persistence
+        # 4. Tiered pricing + ledger persistence
     cost_usd = estimate_cost_usd(result.model, result.prompt_tokens, result.completion_tokens)
     record_usage(
         db,
@@ -175,12 +179,15 @@ async def chat_completions(
     )
 
     # 5. Prometheus observability
-    REQUEST_COUNTER.labels(team_id=payload.team_id, provider=result.provider, model=result.model, status="ok").inc()
+    REQUEST_COUNTER.labels(team_id=payload.team_id, provider=result.provider, model=payload.model, status="ok").inc()
     REQUEST_LATENCY.labels(provider=result.provider).observe(latency_ms / 1000.0)
-    TOKEN_COUNTER.labels(team_id=payload.team_id, provider=result.provider, token_type="prompt").inc(result.prompt_tokens)
-    TOKEN_COUNTER.labels(team_id=payload.team_id, provider=result.provider, token_type="completion").inc(result.completion_tokens)
+    TOKEN_COUNTER.labels(team_id=payload.team_id, provider=result.provider, token_type="prompt").inc(
+        result.prompt_tokens
+    )
+    TOKEN_COUNTER.labels(team_id=payload.team_id, provider=result.provider, token_type="completion").inc(
+        result.completion_tokens
+    )
     COST_COUNTER.labels(team_id=payload.team_id, provider=result.provider).inc(cost_usd)
-
     return ChatCompletionResponse(
         id=request_id,
         provider=result.provider,

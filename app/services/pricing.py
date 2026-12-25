@@ -13,8 +13,18 @@ class ModelPricing:
 # Placeholder/configurable USD per 1K tokens; update to match your provider billing contracts.
 MODEL_PRICING_TABLE: dict[str, ModelPricing] = {
     "gpt-4o-mini": ModelPricing(input_per_1k=0.00015, output_per_1k=0.00060),
-    "gpt-4o": ModelPricing(input_per_1k=0.0025, output_per_1k=0.010, tier_threshold_tokens=100_000, tier_multiplier=1.25),
-    "claude-3-5-sonnet-latest": ModelPricing(input_per_1k=0.003, output_per_1k=0.015, tier_threshold_tokens=100_000, tier_multiplier=1.2),
+    "gpt-4o": ModelPricing(
+    input_per_1k=0.0025,
+    output_per_1k=0.010,
+    tier_threshold_tokens=100_000,
+    tier_multiplier=1.25,
+    ),
+    "claude-3-5-sonnet-latest": ModelPricing(
+    input_per_1k=0.003,
+    output_per_1k=0.015,
+    tier_threshold_tokens=100_000,
+    tier_multiplier=1.2,
+    ),
     "claude-3-5-haiku-latest": ModelPricing(input_per_1k=0.0008, output_per_1k=0.004),
     "llama3.2": ModelPricing(input_per_1k=0.0, output_per_1k=0.0),
 }
